@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Entity, LevelData, LevelMetadata, ToolType, WallSegment, LayerVisibility } from './types';
+import { Entity, LevelData, LevelMetadata, ToolType, WallSegment, LayerVisibility, LightEntity, LoadEntity } from './types';
 import GridCanvas from './components/GridCanvas';
 import Sidebar from './components/Sidebar';
 import { generateKDL, parseKDL } from './services/kdlService';
@@ -88,6 +88,26 @@ function App() {
     }
     
     newEntities.push(entity);
+
+    // KDL V4.0: Automatically create load for light with angle
+    if (entity.type === 'light') {
+        const l = entity as LightEntity;
+        if (l.angle && l.angle !== 'none') {
+            let lx = l.x, ly = l.y;
+            if (l.angle === 'ne') lx += 1;
+            else if (l.angle === 'sw') ly += 1;
+            else if (l.angle === 'se') { lx += 1; ly += 1; }
+            
+            newEntities.push({
+                id: Math.random().toString(36).substring(2, 9),
+                type: 'load',
+                x: lx,
+                y: ly,
+                lightId: l.lightId
+            } as LoadEntity);
+        }
+    }
+    
     pushToHistory({
         ...levelData,
         entities: newEntities
@@ -139,17 +159,56 @@ function App() {
   };
 
   const handleDeleteEntityById = (id: string) => {
+    const toDelete = levelData.entities.find(e => e.id === id);
+    let newEntities = levelData.entities.filter(e => e.id !== id);
+
+    // KDL V4.0: Also delete associated load if deleting a light
+    if (toDelete?.type === 'light') {
+        newEntities = newEntities.filter(e => !(e.type === 'load' && (e as LoadEntity).lightId === (toDelete as LightEntity).lightId));
+    }
+
     pushToHistory({
         ...levelData,
-        entities: levelData.entities.filter(e => e.id !== id)
+        entities: newEntities
     });
     setSelectedEntityId(null);
   };
 
   const handleUpdateEntity = (updated: Entity) => {
+    let newEntities = levelData.entities.map(e => e.id === updated.id ? updated : e);
+
+    // KDL V4.0: Keep load in sync with light
+    if (updated.type === 'light') {
+        const l = updated as LightEntity;
+        // Find existing auto-load
+        const loadIdx = newEntities.findIndex(e => e.type === 'load' && (e as LoadEntity).lightId === (levelData.entities.find(prev => prev.id === updated.id) as LightEntity).lightId);
+        
+        if (l.angle && l.angle !== 'none') {
+            let lx = l.x, ly = l.y;
+            if (l.angle === 'ne') lx += 1;
+            else if (l.angle === 'sw') ly += 1;
+            else if (l.angle === 'se') { lx += 1; ly += 1; }
+
+            if (loadIdx !== -1) {
+                // Update existing load
+                const existingLoad = newEntities[loadIdx] as LoadEntity;
+                newEntities[loadIdx] = { ...existingLoad, x: lx, y: ly, lightId: l.lightId };
+            } else {
+                // Create new load if somehow missing
+                newEntities.push({
+                    id: Math.random().toString(36).substring(2, 9),
+                    type: 'load',
+                    x: lx,
+                    y: ly,
+                    lightId: l.lightId
+                } as LoadEntity);
+            }
+        }
+    }
+
     pushToHistory({
         ...levelData,
-        entities: levelData.entities.map(e => e.id === updated.id ? updated : e)
+        entities: newEntities
     });
   };
 

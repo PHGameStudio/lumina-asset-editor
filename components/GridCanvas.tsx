@@ -199,7 +199,7 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     } else if (c) {
       const id = uuid();
       switch (tool) {
-        case 'light': onEntityAdd({ id, type: 'light', x: c.x, y: c.y, lightId: `L${level.entities.length}`, angle: 'none' } as LightEntity); break;
+        case 'light': onEntityAdd({ id, type: 'light', x: c.x, y: c.y, lightId: `L${level.entities.length}`, angle: 'nw' } as LightEntity); break;
         case 'crate': onEntityAdd({ id, type: 'crate', x: c.x, y: c.y, is_glass: false } as CrateEntity); break;
         case 'pressure_plate': onEntityAdd({ id, type: 'pressure_plate', x: c.x, y: c.y, circuitOutput: { x: c.x, y: c.y } } as PressurePlateEntity); break;
         case 'emergency_battery': onEntityAdd({ id, type: 'emergency_battery', x: c.x, y: c.y, circuitOutput: { x: c.x, y: c.y }, light_radius: 48 } as BatteryEntity); break;

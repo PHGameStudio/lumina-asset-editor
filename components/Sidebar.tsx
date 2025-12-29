@@ -101,7 +101,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               {cat.tools.map(t => (
                 <button 
                   key={t.id} 
-                  onClick={() => setTool(t.id)} 
+                  onClick={() => setTool(t.id as ToolType)} 
                   className={`p-2 rounded flex flex-col items-center gap-1 text-[8px] transition-all ${tool === t.id ? 'bg-lumina-accent text-lumina-bg scale-105 shadow-lg' : 'bg-lumina-bg hover:bg-gray-700 text-gray-400'}`}
                 >
                   {t.icon}<span className="truncate w-full text-center">{t.label}</span>
@@ -126,7 +126,6 @@ const Sidebar: React.FC<SidebarProps> = ({
                 <div><label className="text-gray-400 block mb-1">Light ID (Must be unique)</label><input type="text" value={(selectedEntity as LightEntity).lightId} onChange={e => updateEntity({...selectedEntity, lightId: e.target.value})} className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white focus:border-lumina-accent outline-none"/></div>
                 <div><label className="text-gray-400 block mb-1">Angle Mapping (Vertex)</label>
                   <select value={(selectedEntity as LightEntity).angle} onChange={e => updateEntity({...selectedEntity, angle: e.target.value as any})} className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white">
-                    <option value="none">None (Use Manual Load)</option>
                     <option value="nw">NW (x, y)</option>
                     <option value="ne">NE (x+1, y)</option>
                     <option value="sw">SW (x, y+1)</option>

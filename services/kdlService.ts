@@ -99,6 +99,16 @@ export const generateKDL = (level: LevelData): string => {
         break;
       case 'load':
         const ld = ent as LoadEntity;
+        // Skip load if there's a light with the same lightId and an angle set
+        // (Since KDL V4.0 automatically creates loads for lights with angles)
+        const hasAutoLoad = level.entities.some(e => 
+          e.type === 'light' && 
+          (e as LightEntity).lightId === ld.lightId && 
+          (e as LightEntity).angle && 
+          (e as LightEntity).angle !== 'none'
+        );
+        if (hasAutoLoad) return;
+        
         line = `\t\tload input={x=${ld.x}, y=${ld.y}} light_id="${ld.lightId}"`;
         break;
       case 'crate':
@@ -204,7 +214,27 @@ export const parseKDL = (content: string): LevelData => {
       const id = uuid();
 
       if (line.startsWith('player')) data.entities.push({ id, type: 'player', x, y });
-      else if (line.startsWith('light') || line.startsWith('fluo')) data.entities.push({ id, type: 'light', x, y, lightId: p.id || 'L1', angle: (p.angle as any) || 'none' } as LightEntity);
+      else if (line.startsWith('light') || line.startsWith('fluo')) {
+        const light_id = p.id || 'L1';
+        const angle = (p.angle as any) || 'none';
+        data.entities.push({ id, type: 'light', x, y, lightId: light_id, angle } as LightEntity);
+        
+        // According to kdlGuide.md 4.7: Automatically create load when angle is used
+        if (angle !== 'none') {
+          let lx = x, ly = y;
+          if (angle === 'ne') lx += 1;
+          else if (angle === 'sw') ly += 1;
+          else if (angle === 'se') { lx += 1; ly += 1; }
+          
+          data.entities.push({ 
+            id: uuid(), 
+            type: 'load', 
+            x: lx, 
+            y: ly, 
+            lightId: light_id 
+          } as LoadEntity);
+        }
+      }
       else if (line.startsWith('switch')) data.entities.push({ id, type: 'switch', x, y, direction: (p.direction as any) || 'north', on: p.on === 'true' } as SwitchEntity);
       else if (line.startsWith('wire')) data.entities.push({ id, type: 'wire', x, y, direction: (p.direction as any) || 'north' } as WireEntity);
       else if (line.startsWith('load')) {
