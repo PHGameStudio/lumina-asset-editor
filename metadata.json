@@ -1,0 +1,5 @@
+{
+  "name": "Lumina Level Editor",
+  "description": "A visual editor for Project Lumina KDL level files, supporting walls, lights, mirrors, switches, and exits.",
+  "requestFramePermissions": []
+}
