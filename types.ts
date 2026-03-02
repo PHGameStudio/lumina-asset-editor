@@ -1,9 +1,9 @@
 
 export type ToolType = 
-  | 'select' | 'wall' | 'light' | 'switch' | 'mirror_slash' | 'mirror_backslash' 
-  | 'exit' | 'eraser' | 'wire' | 'load' | 'white_wall' | 'player' 
-  | 'crate' | 'pressure_plate' | 'emergency_battery' | 'optical_comparator' 
-  | 'mobile_conductive_plate';
+  | 'select' | 'wall' | 'light' | 'switch' | 'mirror' 
+  | 'goal' | 'eraser' | 'wire' | 'white_wall' | 'player' 
+  | 'box' | 'glass_box' | 'pressure_plate' | 'emergency_battery' | 'comparator' 
+  | 'mobile_conductive_plate' | 'floor' | 'creature' | 'bait' | 'level_door';
 
 export interface Point {
   x: number;
@@ -12,92 +12,96 @@ export interface Point {
 
 export interface LevelMetadata {
   name: string;
-  title: string;
   width: number;
   height: number;
 }
 
 export interface WallSegment {
-  id: string; // Unique ID: "x1,y1-x2,y2"
+  id: string;
   p1: Point;
   p2: Point;
 }
 
 export interface BaseEntity {
-  id: string; // UUID for internal React keys
+  id: string;
   x: number;
   y: number;
 }
 
 export interface PlayerEntity extends BaseEntity {
   type: 'player';
+  bait_count?: number;
+}
+
+export interface GoalEntity extends BaseEntity {
+  type: 'goal';
 }
 
 export interface LightEntity extends BaseEntity {
   type: 'light';
-  lightId: string;
-  angle?: 'nw' | 'ne' | 'sw' | 'se' | 'none';
+  offset: 'nw' | 'ne' | 'sw' | 'se';
+  input: Point; // Vertex coordinate
 }
 
 export interface SwitchEntity extends BaseEntity {
   type: 'switch';
-  direction: 'north' | 'south' | 'east' | 'west'; 
-  on: boolean; // Initial gate state
+  p1: Point; // Start vertex
+  p2: Point; // End vertex
+  target: Point; // Interaction cell
+  isOn: boolean;
 }
 
 export interface MirrorEntity extends BaseEntity {
   type: 'mirror';
-  mirrorType: '/' | '\\';
+  angle: '/' | '\\' | 'nw' | 'ne' | 'sw' | 'se';
 }
 
-export interface ExitEntity extends BaseEntity {
-  type: 'exit';
-}
-
-export interface WireEntity extends BaseEntity {
-  type: 'wire';
-  direction: 'north' | 'south' | 'east' | 'west';
-}
-
-export interface LoadEntity extends BaseEntity {
-  type: 'load';
-  lightId: string;
+export interface WireEntity {
+  id: string;
+  p1: Point;
+  p2: Point;
 }
 
 export interface WhiteWallEntity extends BaseEntity {
   type: 'white_wall';
 }
 
-export interface CrateEntity extends BaseEntity {
-  type: 'crate';
-  is_glass?: boolean;
+export interface BoxEntity extends BaseEntity {
+  type: 'box';
+  is_glass: boolean;
 }
 
-export interface PressurePlateEntity extends BaseEntity {
-  type: 'pressure_plate';
-  circuitOutput: Point; // Vertex coordinate
-}
-
-export interface BatteryEntity extends BaseEntity {
-  type: 'emergency_battery';
-  circuitOutput?: Point; // Vertex coordinate
-  light_radius?: number;
-}
-
-export interface ComparatorEntity extends BaseEntity {
-  type: 'optical_comparator';
-  circuitOutput: Point; // Vertex coordinate
-  activation_duration?: number;
+export interface PowerSourceEntity extends BaseEntity {
+  type: 'pressure_plate' | 'emergency_battery' | 'comparator';
+  output: Point; // Vertex coordinate
 }
 
 export interface ConductivePlateEntity extends BaseEntity {
   type: 'mobile_conductive_plate';
 }
 
+export interface FloorEntity extends BaseEntity {
+  type: 'floor';
+}
+
+export interface CreatureEntity extends BaseEntity {
+  type: 'creature';
+}
+
+export interface BaitEntity extends BaseEntity {
+  type: 'bait';
+  is_active?: boolean;
+}
+
+export interface LevelDoorEntity extends BaseEntity {
+  type: 'level_door';
+  target_level: string;
+  initial_state: 'locked' | 'unlocked' | 'cleared';
+}
+
 export type Entity = 
-  | LightEntity | SwitchEntity | MirrorEntity | ExitEntity | WireEntity 
-  | LoadEntity | WhiteWallEntity | PlayerEntity | CrateEntity 
-  | PressurePlateEntity | BatteryEntity | ComparatorEntity | ConductivePlateEntity;
+  | PlayerEntity | GoalEntity | LightEntity | SwitchEntity | MirrorEntity 
+  | WhiteWallEntity | BoxEntity | PowerSourceEntity | ConductivePlateEntity | FloorEntity | CreatureEntity | BaitEntity | LevelDoorEntity;
 
 export interface LayerVisibility {
   walls: boolean;
@@ -109,5 +113,6 @@ export interface LayerVisibility {
 export interface LevelData {
   metadata: LevelMetadata;
   walls: WallSegment[];
+  wires: WireEntity[];
   entities: Entity[];
 }
