@@ -168,8 +168,8 @@ const Sidebar: React.FC<SidebarProps> = ({
             {selectedEntity.type === 'mirror' && (
               <div>
                 <label className="text-gray-400 block mb-1">Mirror Angle</label>
-                <div className="grid grid-cols-3 gap-1">
-                    {(['/', '\\', 'nw', 'ne', 'sw', 'se'] as const).map(angle => (
+                <div className="grid grid-cols-4 gap-1">
+                    {(['/', '\\', '0', '90', 'nw', 'ne', 'sw', 'se'] as const).map(angle => (
                         <button key={angle} onClick={() => updateEntity({...selectedEntity, angle} as any)} className={`p-1 rounded border text-[10px] transition-all ${ (selectedEntity as MirrorEntity).angle === angle ? 'bg-lumina-accent text-lumina-bg border-lumina-accent' : 'bg-lumina-bg text-gray-400 border-lumina-border hover:border-gray-500' }`}>{angle}</button>
                     ))}
                 </div>

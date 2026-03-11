@@ -259,6 +259,8 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         let x1, y1, x2, y2;
         if (angle === '/') { x1 = x + 10; y1 = y + 50; x2 = x + 50; y2 = y + 10; }
         else if (angle === '\\') { x1 = x + 10; y1 = y + 10; x2 = x + 50; y2 = y + 50; }
+        else if (angle === '0') { x1 = x + 10; y1 = y + 30; x2 = x + 50; y2 = y + 30; }
+        else if (angle === '90') { x1 = x + 30; y1 = y + 10; x2 = x + 30; y2 = y + 50; }
         else if (angle === 'nw') { x1 = x; y1 = y; x2 = x + 30; y2 = y + 30; }
         else if (angle === 'ne') { x1 = x + 60; y1 = y; x2 = x + 30; y2 = y + 30; }
         else if (angle === 'sw') { x1 = x; y1 = y + 60; x2 = x + 30; y2 = y + 30; }

@@ -54,7 +54,7 @@ export interface SwitchEntity extends BaseEntity {
 
 export interface MirrorEntity extends BaseEntity {
   type: 'mirror';
-  angle: '/' | '\\' | 'nw' | 'ne' | 'sw' | 'se';
+  angle: '/' | '\\' | '0' | '90' | 'nw' | 'ne' | 'sw' | 'se';
 }
 
 export interface WireEntity {
