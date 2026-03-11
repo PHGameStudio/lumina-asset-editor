@@ -1,7 +1,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { LevelData, ToolType, Point, WallSegment, Entity, SwitchEntity, MirrorEntity, LightEntity, WireEntity, BoxEntity, PowerSourceEntity, LayerVisibility, PlayerEntity, CreatureEntity, BaitEntity, LevelDoorEntity } from '../types';
-import { ZoomIn, ZoomOut, Maximize, Zap, Battery, Eye, Skull, LogIn } from 'lucide-react';
+import { LevelData, ToolType, Point, WallSegment, Entity, SwitchEntity, MirrorEntity, LightEntity, WireEntity, BoxEntity, PowerSourceEntity, LayerVisibility, PlayerEntity, CreatureEntity, BaitEntity, LevelDoorEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
+import { ZoomIn, ZoomOut, Maximize, Zap, Battery, Eye, Skull, LogIn, FileText, Monitor } from 'lucide-react';
 
 const uuid = () => Math.random().toString(36).substring(2, 9);
 
@@ -211,6 +211,8 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         case 'creature': onEntityAdd({ id, type: 'creature', x: c.x, y: c.y } as CreatureEntity); break;
         case 'bait': onEntityAdd({ id, type: 'bait', x: c.x, y: c.y, is_active: false } as BaitEntity); break;
         case 'level_door': onEntityAdd({ id, type: 'level_door', x: c.x, y: c.y, target_level: "res://levels/1.1.kdl", initial_state: "locked" } as LevelDoorEntity); break;
+        case 'interactable_note': onEntityAdd({ id, type: 'interactable_note', x: c.x, y: c.y, note_id: "new_note", display_title: "New Note", interaction_type: "press" } as InteractableNoteEntity); break;
+        case 'interactable_terminal': onEntityAdd({ id, type: 'interactable_terminal', x: c.x, y: c.y, terminal_id: "new_terminal", content_file: "terminals/new_terminal.md", interaction_type: "press" } as InteractableTerminalEntity); break;
       }
     }
   };
@@ -318,6 +320,29 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
             <rect x={midX - 12} y={midY - 16} width={24} height={32} fill={color} stroke={sel ? "white" : "none"} strokeWidth="2" />
             <path d={`M${midX-14} ${midY-16} L${midX-12} ${midY-16} L${midX-12} ${midY+16} L${midX+12} ${midY+16} L${midX+12} ${midY-16} L${midX+14} ${midY-16} L${midX+14} ${midY+18} L${midX-14} ${midY+18} Z`} fill="#475569" />
             <LogIn size={14} x={midX - 7} y={midY - 7} color="white" opacity="0.8" />
+          </g>
+        );
+      }
+
+      if (ent.type === 'interactable_note') {
+        const note = ent as InteractableNoteEntity;
+        return (
+          <g key={ent.id} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }}>
+            <rect x={x + 8} y={y + 8} width={44} height={44} fill="#fef3c7" stroke={sel ? "#38bdf8" : "#fbbf24"} strokeWidth="2" rx="4" />
+            <FileText size={20} x={midX - 10} y={midY - 10} color="#92400e" />
+            <text x={midX} y={midY + 20} fontSize="8" fill="#92400e" textAnchor="middle" fontWeight="bold">{note.interaction_type[0].toUpperCase()}</text>
+          </g>
+        );
+      }
+
+      if (ent.type === 'interactable_terminal') {
+        const terminal = ent as InteractableTerminalEntity;
+        return (
+          <g key={ent.id} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }}>
+            <rect x={x + 6} y={y + 6} width={48} height={48} fill="#1e293b" stroke={sel ? "#38bdf8" : "#0ea5e9"} strokeWidth="2" rx="6" />
+            <rect x={x + 10} y={y + 10} width={40} height={28} fill="#0f172a" rx="2" />
+            <Monitor size={18} x={midX - 9} y={midY - 12} color="#0ea5e9" />
+            <text x={midX} y={midY + 20} fontSize="8" fill="#0ea5e9" textAnchor="middle" fontWeight="bold">{terminal.interaction_type[0].toUpperCase()}</text>
           </g>
         );
       }

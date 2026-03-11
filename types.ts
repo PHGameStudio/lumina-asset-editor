@@ -3,7 +3,8 @@ export type ToolType =
   | 'select' | 'wall' | 'light' | 'switch' | 'mirror' 
   | 'goal' | 'eraser' | 'wire' | 'white_wall' | 'player' 
   | 'box' | 'glass_box' | 'pressure_plate' | 'emergency_battery' | 'comparator' 
-  | 'mobile_conductive_plate' | 'floor' | 'creature' | 'bait' | 'level_door';
+  | 'mobile_conductive_plate' | 'floor' | 'creature' | 'bait' | 'level_door'
+  | 'interactable_note' | 'interactable_terminal';
 
 export interface Point {
   x: number;
@@ -99,9 +100,24 @@ export interface LevelDoorEntity extends BaseEntity {
   initial_state: 'locked' | 'unlocked' | 'cleared';
 }
 
+export interface InteractableNoteEntity extends BaseEntity {
+  type: 'interactable_note';
+  note_id: string;
+  display_title: string;
+  interaction_type: 'touch' | 'press' | 'both';
+}
+
+export interface InteractableTerminalEntity extends BaseEntity {
+  type: 'interactable_terminal';
+  terminal_id: string;
+  content_file: string;
+  interaction_type: 'touch' | 'press' | 'both';
+}
+
 export type Entity = 
   | PlayerEntity | GoalEntity | LightEntity | SwitchEntity | MirrorEntity 
-  | WhiteWallEntity | BoxEntity | PowerSourceEntity | ConductivePlateEntity | FloorEntity | CreatureEntity | BaitEntity | LevelDoorEntity;
+  | WhiteWallEntity | BoxEntity | PowerSourceEntity | ConductivePlateEntity | FloorEntity | CreatureEntity | BaitEntity | LevelDoorEntity
+  | InteractableNoteEntity | InteractableTerminalEntity;
 
 export interface LayerVisibility {
   walls: boolean;

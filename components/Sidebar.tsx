@@ -1,9 +1,9 @@
 
 import React from 'react';
-import { ToolType, Entity, LevelMetadata, LightEntity, SwitchEntity, MirrorEntity, LayerVisibility, BoxEntity, PowerSourceEntity, LevelDoorEntity } from '../types';
+import { ToolType, Entity, LevelMetadata, LightEntity, SwitchEntity, MirrorEntity, LayerVisibility, BoxEntity, PowerSourceEntity, LevelDoorEntity, PlayerEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
 import { 
   MousePointer2, BrickWall, Lightbulb, ToggleRight, DoorOpen, Eraser, Download, Upload, 
-  Trash2, Cable, Cpu, Square, User, Frame, RotateCcw, Box, Zap, Battery, Eye, ShieldAlert, Layout, Grid3X3, Skull, Target, LogIn
+  Trash2, Cable, Cpu, Square, User, Frame, RotateCcw, Box, Zap, Battery, Eye, ShieldAlert, Layout, Grid3X3, Skull, Target, LogIn, FileText, Monitor
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -44,6 +44,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         { id: 'creature', label: 'Creature', icon: <Skull size={18} /> },
         { id: 'bait', label: 'Bait', icon: <Target size={18} /> },
         { id: 'level_door', label: 'Door', icon: <LogIn size={18} /> },
+        { id: 'interactable_note', label: 'Note', icon: <FileText size={18} /> },
+        { id: 'interactable_terminal', label: 'Terminal', icon: <Monitor size={18} /> },
       ]
     },
     {
@@ -202,6 +204,95 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <option value="locked">Locked</option>
                     <option value="unlocked">Unlocked</option>
                     <option value="cleared">Cleared</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {selectedEntity.type === 'player' && (
+              <div>
+                <label className="text-gray-400 block mb-1">Bait Count</label>
+                <input 
+                  type="number" 
+                  min="0"
+                  max="10"
+                  value={(selectedEntity as PlayerEntity).bait_count || 0} 
+                  onChange={e => updateEntity({...selectedEntity, bait_count: parseInt(e.target.value) || 0})} 
+                  className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                  placeholder="0"
+                />
+              </div>
+            )}
+
+            {selectedEntity.type === 'interactable_note' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-gray-400 block mb-1">Note ID</label>
+                  <input 
+                    type="text" 
+                    value={(selectedEntity as InteractableNoteEntity).note_id} 
+                    onChange={e => updateEntity({...selectedEntity, note_id: e.target.value})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="welcome_note"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 block mb-1">Display Title</label>
+                  <input 
+                    type="text" 
+                    value={(selectedEntity as InteractableNoteEntity).display_title} 
+                    onChange={e => updateEntity({...selectedEntity, display_title: e.target.value})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="Welcome"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 block mb-1">Interaction Type</label>
+                  <select 
+                    value={(selectedEntity as InteractableNoteEntity).interaction_type} 
+                    onChange={e => updateEntity({...selectedEntity, interaction_type: e.target.value as any})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                  >
+                    <option value="touch">Touch</option>
+                    <option value="press">Press</option>
+                    <option value="both">Both</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {selectedEntity.type === 'interactable_terminal' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-gray-400 block mb-1">Terminal ID</label>
+                  <input 
+                    type="text" 
+                    value={(selectedEntity as InteractableTerminalEntity).terminal_id} 
+                    onChange={e => updateEntity({...selectedEntity, terminal_id: e.target.value})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="lab_terminal_01"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 block mb-1">Content File (Legacy)</label>
+                  <input 
+                    type="text" 
+                    value={(selectedEntity as InteractableTerminalEntity).content_file} 
+                    onChange={e => updateEntity({...selectedEntity, content_file: e.target.value})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="terminals/lab_terminal_01.md"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 block mb-1">Interaction Type</label>
+                  <select 
+                    value={(selectedEntity as InteractableTerminalEntity).interaction_type} 
+                    onChange={e => updateEntity({...selectedEntity, interaction_type: e.target.value as any})} 
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                  >
+                    <option value="touch">Touch</option>
+                    <option value="press">Press</option>
+                    <option value="both">Both</option>
                   </select>
                 </div>
               </div>
