@@ -50,6 +50,7 @@ export interface SwitchEntity extends BaseEntity {
   p2: Point; // End vertex
   target: Point; // Interaction cell
   isOn: boolean;
+  sync_id?: string; // Optional cross-level sync identifier (v1.8)
 }
 
 export interface MirrorEntity extends BaseEntity {

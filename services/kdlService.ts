@@ -29,7 +29,11 @@ export const generateKDL = (level: LevelData): string => {
   if (switches.length > 0) {
     kdl += `        switch [\n`;
     switches.forEach(s => {
-      kdl += `            ( (${s.p1.x}, ${s.p1.y}), (${s.p2.x}, ${s.p2.y}), (${s.target.x}, ${s.target.y}), ${s.isOn} ),\n`;
+      if (s.sync_id && s.sync_id.trim()) {
+        kdl += `            ( (${s.p1.x}, ${s.p1.y}), (${s.p2.x}, ${s.p2.y}), (${s.target.x}, ${s.target.y}), ${s.isOn}, "${s.sync_id}" ),\n`;
+      } else {
+        kdl += `            ( (${s.p1.x}, ${s.p1.y}), (${s.p2.x}, ${s.p2.y}), (${s.target.x}, ${s.target.y}), ${s.isOn} ),\n`;
+      }
     });
     kdl += `        ]\n`;
   }
@@ -279,13 +283,17 @@ export const parseKDL = (content: string): LevelData => {
   const switchContent = getArrayContent('switch');
   if (switchContent) {
     extractTuples(switchContent).forEach(ot => {
-      const p = parseTuple(ot); // [ [p1], [p2], [target], isOn ]
-      data.entities.push({
+      const p = parseTuple(ot); // [ [p1], [p2], [target], isOn, sync_id? ]
+      const switchEntity: any = {
         id: uuid(), type: 'switch',
         p1: { x: p[0][0], y: p[0][1] }, p2: { x: p[1][0], y: p[1][1] },
         target: { x: p[2][0], y: p[2][1] }, isOn: p[3] === true,
         x: p[2][0], y: p[2][1]
-      } as SwitchEntity);
+      };
+      if (p[4] && typeof p[4] === 'string') {
+        switchEntity.sync_id = p[4];
+      }
+      data.entities.push(switchEntity as SwitchEntity);
     });
   }
 

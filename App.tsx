@@ -1,5 +1,5 @@
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Entity, LevelData, LevelMetadata, ToolType, WallSegment, WireEntity, LayerVisibility } from './types';
 import GridCanvas from './components/GridCanvas';
 import Sidebar from './components/Sidebar';
@@ -19,6 +19,36 @@ function App() {
     wires: [],
     entities: []
   });
+
+  // Optional: auto-load a level on startup via URL query param (?level=...)
+  // - "1.1.kdl" or "res://levels/1.1.kdl" (mapped by Vite middleware)
+  // - "/abs/path/to/file.kdl" (only allowed if within configured levels dir)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const levelParam = params.get('level');
+    if (!levelParam) return;
+
+    (async () => {
+      try {
+        const res = await fetch(`/__level?path=${encodeURIComponent(levelParam)}`);
+        if (!res.ok) {
+          console.warn(`[Lumina] Failed to load level (${res.status}): ${await res.text()}`);
+          return;
+        }
+        const content = await res.text();
+        const importedData = parseKDL(content);
+        // If metadata name is generic, set it from filename for nicer export default.
+        if (importedData.metadata?.name === 'imported_level') {
+          const file = levelParam.split(/[\\/]/).pop() || levelParam;
+          importedData.metadata.name = file.replace(/\.kdl$/i, '');
+        }
+        setLevelData(importedData);
+        setResetKey(prev => prev + 1);
+      } catch (err) {
+        console.warn('[Lumina] Failed to auto-load level:', err);
+      }
+    })();
+  }, []);
 
   const [tool, setTool] = useState<ToolType>('select');
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);

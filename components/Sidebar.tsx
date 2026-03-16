@@ -177,9 +177,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             )}
 
             {selectedEntity.type === 'switch' && (
-              <button onClick={() => updateEntity({...selectedEntity, isOn: !(selectedEntity as SwitchEntity).isOn})} className={`w-full p-2 rounded font-bold border transition-all ${ (selectedEntity as SwitchEntity).isOn ? 'bg-green-600/20 text-green-400 border-green-600' : 'bg-red-600/20 text-red-400 border-red-600'}`}>
-                { (selectedEntity as SwitchEntity).isOn ? 'Initial: CONDUCT' : 'Initial: OPEN' }
-              </button>
+              <div className="space-y-3">
+                <button onClick={() => updateEntity({...selectedEntity, isOn: !(selectedEntity as SwitchEntity).isOn})} className={`w-full p-2 rounded font-bold border transition-all ${ (selectedEntity as SwitchEntity).isOn ? 'bg-green-600/20 text-green-400 border-green-600' : 'bg-red-600/20 text-red-400 border-red-600'}`}>
+                  { (selectedEntity as SwitchEntity).isOn ? 'Initial: CONDUCT' : 'Initial: OPEN' }
+                </button>
+                <div>
+                  <label className="text-gray-400 block mb-1">Sync ID (Optional)</label>
+                  <input
+                    type="text"
+                    value={(selectedEntity as SwitchEntity).sync_id || ''}
+                    onChange={e => updateEntity({...selectedEntity, sync_id: e.target.value})}
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="station_power"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Cross-level sync identifier</p>
+                </div>
+              </div>
             )}
 
             {selectedEntity.type === 'level_door' && (
