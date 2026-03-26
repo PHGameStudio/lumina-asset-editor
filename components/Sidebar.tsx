@@ -199,25 +199,13 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className="space-y-3">
                 <div>
                   <label className="text-gray-400 block mb-1">Target Level Path</label>
-                  <input 
-                    type="text" 
-                    value={(selectedEntity as LevelDoorEntity).target_level} 
-                    onChange={e => updateEntity({...selectedEntity, target_level: e.target.value})} 
+                  <input
+                    type="text"
+                    value={(selectedEntity as LevelDoorEntity).target_level}
+                    onChange={e => updateEntity({...selectedEntity, target_level: e.target.value})}
                     className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
                     placeholder="res://levels/1.1.kdl"
                   />
-                </div>
-                <div>
-                  <label className="text-gray-400 block mb-1">Initial State</label>
-                  <select 
-                    value={(selectedEntity as LevelDoorEntity).initial_state} 
-                    onChange={e => updateEntity({...selectedEntity, initial_state: e.target.value as any})} 
-                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
-                  >
-                    <option value="locked">Locked</option>
-                    <option value="unlocked">Unlocked</option>
-                    <option value="cleared">Cleared</option>
-                  </select>
                 </div>
               </div>
             )}

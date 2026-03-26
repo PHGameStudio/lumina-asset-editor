@@ -210,7 +210,7 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         case 'floor': onEntityAdd({ id, type: 'floor', x: c.x, y: c.y } as any); break;
         case 'creature': onEntityAdd({ id, type: 'creature', x: c.x, y: c.y } as CreatureEntity); break;
         case 'bait': onEntityAdd({ id, type: 'bait', x: c.x, y: c.y, is_active: false } as BaitEntity); break;
-        case 'level_door': onEntityAdd({ id, type: 'level_door', x: c.x, y: c.y, target_level: "res://levels/1.1.kdl", initial_state: "locked" } as LevelDoorEntity); break;
+        case 'level_door': onEntityAdd({ id, type: 'level_door', x: c.x, y: c.y, target_level: "res://levels/1.1.kdl", initial_state: "unlocked" } as LevelDoorEntity); break;
         case 'interactable_note': onEntityAdd({ id, type: 'interactable_note', x: c.x, y: c.y, note_id: "new_note", display_title: "New Note", interaction_type: "press" } as InteractableNoteEntity); break;
         case 'interactable_terminal': onEntityAdd({ id, type: 'interactable_terminal', x: c.x, y: c.y, terminal_id: "new_terminal", content_file: "terminals/new_terminal.md", interaction_type: "press" } as InteractableTerminalEntity); break;
       }
@@ -315,11 +315,9 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
       }
 
       if (ent.type === 'level_door') {
-        const door = ent as LevelDoorEntity;
-        const color = door.initial_state === 'locked' ? '#ef4444' : (door.initial_state === 'cleared' ? '#22c55e' : '#facc15');
         return (
           <g key={ent.id} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }}>
-            <rect x={midX - 12} y={midY - 16} width={24} height={32} fill={color} stroke={sel ? "white" : "none"} strokeWidth="2" />
+            <rect x={midX - 12} y={midY - 16} width={24} height={32} fill="#facc15" stroke={sel ? "white" : "none"} strokeWidth="2" />
             <path d={`M${midX-14} ${midY-16} L${midX-12} ${midY-16} L${midX-12} ${midY+16} L${midX+12} ${midY+16} L${midX+12} ${midY-16} L${midX+14} ${midY-16} L${midX+14} ${midY+18} L${midX-14} ${midY+18} Z`} fill="#475569" />
             <LogIn size={14} x={midX - 7} y={midY - 7} color="white" opacity="0.8" />
           </g>

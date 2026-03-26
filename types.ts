@@ -98,7 +98,7 @@ export interface BaitEntity extends BaseEntity {
 export interface LevelDoorEntity extends BaseEntity {
   type: 'level_door';
   target_level: string;
-  initial_state: 'locked' | 'unlocked' | 'cleared';
+  initial_state: 'unlocked';
 }
 
 export interface InteractableNoteEntity extends BaseEntity {
