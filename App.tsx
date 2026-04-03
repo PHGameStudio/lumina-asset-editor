@@ -13,6 +13,9 @@ const DEFAULT_METADATA: LevelMetadata = {
 
 function App() {
   const [resetKey, setResetKey] = useState(0);
+  const [openedLevelPath, setOpenedLevelPath] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string>('');
   const [levelData, setLevelData] = useState<LevelData>({
     metadata: { ...DEFAULT_METADATA },
     walls: [],
@@ -27,6 +30,8 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     const levelParam = params.get('level');
     if (!levelParam) return;
+
+    setOpenedLevelPath(levelParam);
 
     (async () => {
       try {
@@ -146,10 +151,44 @@ function App() {
       }
   }, []);
 
+  const handleSaveLocal = async () => {
+    setIsSaving(true);
+    setSaveStatus('');
+    try {
+      const payload: Record<string, unknown> = {
+        content: generateKDL(levelData),
+      };
+      if (openedLevelPath) {
+        payload.targetPath = openedLevelPath;
+      } else {
+        payload.metadataName = levelData.metadata.name;
+        payload.overwrite = false;
+      }
+
+      const res = await fetch('/__level/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({} as any));
+
+      if (!res.ok) {
+        setSaveStatus(data?.error || `Save failed (${res.status})`);
+        return;
+      }
+
+      setSaveStatus(data?.mode === 'create' ? 'Saved new level file.' : 'Saved to local level file.');
+    } catch (err: any) {
+      setSaveStatus(err?.message || 'Save failed');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleExport = () => {
     const kdl = generateKDL(levelData);
     const fileName = `${levelData.metadata.name || 'level'}.kdl`;
-    
+
     // Standard download method is robust in sub-frames/sandboxes
     const blob = new Blob([kdl], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -171,6 +210,8 @@ function App() {
         if (content) {
             const importedData = parseKDL(content);
             setLevelData(importedData);
+            setOpenedLevelPath(null);
+            setSaveStatus('Loaded from local file. Save will create a new level by name.');
             setResetKey(prev => prev + 1);
         }
     };
@@ -182,10 +223,11 @@ function App() {
 
   return (
     <div className="flex h-screen w-screen bg-lumina-bg text-gray-200 font-sans">
-      <Sidebar 
+      <Sidebar
         tool={tool} setTool={setTool}
         metadata={levelData.metadata} setMetadata={handleMetadataChange}
         selectedEntity={selectedEntity} updateEntity={handleUpdateEntity} deleteEntity={handleDeleteEntityById}
+        onSaveLocal={handleSaveLocal} isSaving={isSaving} saveStatus={saveStatus}
         onExport={handleExport} onImport={handleImport} onGenerateBorder={handleGenerateBorder} onReset={handleReset} onClearAll={handleClearAll}
         layers={layers} setLayers={setLayers}
       />

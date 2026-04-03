@@ -1,20 +1,23 @@
 
 import React from 'react';
 import { ToolType, Entity, LevelMetadata, LightEntity, SwitchEntity, MirrorEntity, LayerVisibility, BoxEntity, PowerSourceEntity, LevelDoorEntity, PlayerEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
-import { 
-  MousePointer2, BrickWall, Lightbulb, ToggleRight, DoorOpen, Eraser, Download, Upload, 
+import {
+  MousePointer2, BrickWall, Lightbulb, ToggleRight, DoorOpen, Eraser, Download, Upload, Save,
   Trash2, Cable, Cpu, Square, User, Frame, RotateCcw, Box, Zap, Battery, Eye, ShieldAlert, Layout, Grid3X3, Skull, Target, LogIn, FileText, Monitor
 } from 'lucide-react';
 
 interface SidebarProps {
   tool: ToolType; setTool: (t: ToolType) => void; metadata: LevelMetadata; setMetadata: (m: LevelMetadata) => void;
   selectedEntity: Entity | null; updateEntity: (e: Entity) => void; deleteEntity: (id: string) => void;
+  onSaveLocal: () => void; isSaving: boolean; saveStatus: string;
   onExport: () => void; onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onGenerateBorder: () => void; onReset: () => void; onClearAll: () => void; layers: LayerVisibility; setLayers: (l: LayerVisibility) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ 
-  tool, setTool, metadata, setMetadata, selectedEntity, updateEntity, deleteEntity, onExport, onImport, onGenerateBorder, onReset, onClearAll, layers, setLayers
+const Sidebar: React.FC<SidebarProps> = ({
+  tool, setTool, metadata, setMetadata, selectedEntity, updateEntity, deleteEntity,
+  onSaveLocal, isSaving, saveStatus,
+  onExport, onImport, onGenerateBorder, onReset, onClearAll, layers, setLayers
 }) => {
   const categories = [
     {
@@ -307,9 +310,19 @@ const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      <div className="p-4 border-t border-lumina-border bg-lumina-bg/50 grid grid-cols-2 gap-3">
-        <button onClick={onExport} className="p-2.5 bg-lumina-accent text-lumina-bg rounded-lg font-bold text-xs flex items-center justify-center gap-2 hover:bg-sky-400 transition-all shadow-lg shadow-sky-900/20 active:scale-95"><Download size={16}/> Export</button>
-        <label className="p-2.5 bg-lumina-panel border border-lumina-border rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer hover:bg-gray-700 transition-all text-white font-bold active:scale-95"><Upload size={16}/> Import<input type="file" className="hidden" accept=".kdl" onChange={onImport}/></label>
+      <div className="p-4 border-t border-lumina-border bg-lumina-bg/50 space-y-2">
+        <div className="grid grid-cols-3 gap-3">
+          <button
+            onClick={onSaveLocal}
+            disabled={isSaving}
+            className="p-2.5 bg-emerald-500 text-lumina-bg rounded-lg font-bold text-xs flex items-center justify-center gap-2 hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-900/20 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <Save size={16} /> {isSaving ? 'Saving...' : 'Save'}
+          </button>
+          <button onClick={onExport} className="p-2.5 bg-lumina-accent text-lumina-bg rounded-lg font-bold text-xs flex items-center justify-center gap-2 hover:bg-sky-400 transition-all shadow-lg shadow-sky-900/20 active:scale-95"><Download size={16}/> Export</button>
+          <label className="p-2.5 bg-lumina-panel border border-lumina-border rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer hover:bg-gray-700 transition-all text-white font-bold active:scale-95"><Upload size={16}/> Import<input type="file" className="hidden" accept=".kdl" onChange={onImport}/></label>
+        </div>
+        {saveStatus ? <p className="text-[10px] text-gray-400">{saveStatus}</p> : null}
       </div>
     </div>
   );

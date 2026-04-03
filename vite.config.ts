@@ -37,6 +37,34 @@ export default defineConfig(({ mode }) => {
       return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
     };
 
+    const sanitizeLevelName = (name: string) => {
+      const base = (name || 'new_level')
+        .trim()
+        .replace(/\.kdl$/i, '')
+        .replace(/[\\/]/g, '_')
+        .replace(/\.\./g, '_')
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^\.+/, '')
+        .replace(/^_+|_+$/g, '');
+      return `${base || 'new_level'}.kdl`;
+    };
+
+    const readJsonBody = async (req: any) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      const raw = Buffer.concat(chunks).toString('utf8');
+      return raw ? JSON.parse(raw) : {};
+    };
+
+    const sendJson = (res: any, statusCode: number, payload: Record<string, unknown>) => {
+      res.statusCode = statusCode;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify(payload));
+    };
+
     return {
       server: {
         port: 3000,
@@ -47,8 +75,72 @@ export default defineConfig(({ mode }) => {
         {
           name: 'lumina-local-kdl-loader',
           configureServer(server) {
+            server.middlewares.use('/__level/save', (req, res) => {
+              (async () => {
+                if (req.method !== 'POST') {
+                  sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+                  return;
+                }
+
+                let body: any;
+                try {
+                  body = await readJsonBody(req);
+                } catch {
+                  sendJson(res, 400, { ok: false, error: 'Invalid JSON body' });
+                  return;
+                }
+
+                const content = typeof body?.content === 'string' ? body.content : '';
+                const targetPath = typeof body?.targetPath === 'string' ? body.targetPath.trim() : '';
+                const metadataName = typeof body?.metadataName === 'string' ? body.metadataName : 'new_level';
+
+                if (!content) {
+                  sendJson(res, 400, { ok: false, error: 'Missing content' });
+                  return;
+                }
+
+                const resolved = targetPath
+                  ? resolveLevelPath(targetPath)
+                  : path.resolve(levelsDir, sanitizeLevelName(metadataName));
+
+                if (!resolved) {
+                  sendJson(res, 400, { ok: false, error: 'Missing or invalid path' });
+                  return;
+                }
+
+                if (!isWithinDir(resolved, levelsDir)) {
+                  sendJson(res, 403, { ok: false, error: `Forbidden: outside levels dir (${levelsDir})` });
+                  return;
+                }
+
+                if (!resolved.toLowerCase().endsWith('.kdl')) {
+                  sendJson(res, 400, { ok: false, error: 'Only .kdl files are supported' });
+                  return;
+                }
+
+                const mode = targetPath ? 'overwrite' : 'create';
+                const overwrite = typeof body?.overwrite === 'boolean' ? body.overwrite : mode === 'overwrite';
+
+                if (fs.existsSync(resolved) && !overwrite) {
+                  sendJson(res, 409, { ok: false, error: `File already exists: ${path.basename(resolved)}` });
+                  return;
+                }
+
+                fs.writeFileSync(resolved, content, 'utf8');
+                sendJson(res, 200, { ok: true, mode, path: resolved });
+              })().catch((e: any) => {
+                sendJson(res, 500, { ok: false, error: e?.message || 'Error' });
+              });
+            });
+
             server.middlewares.use('/__level', (req, res) => {
               try {
+                if (req.method !== 'GET') {
+                  res.statusCode = 405;
+                  res.end('Method not allowed');
+                  return;
+                }
+
                 const url = new URL(req.url || '', 'http://localhost');
                 const raw = url.searchParams.get('path') || '';
                 const resolved = resolveLevelPath(raw);
