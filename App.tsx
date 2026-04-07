@@ -5,6 +5,7 @@ import GridCanvas from './components/GridCanvas';
 import Sidebar from './components/Sidebar';
 import NarrativePanel from './components/NarrativePanel';
 import { generateKDL, parseKDL } from './services/kdlService';
+import { autoGenerateFloorsFromPlayer } from './services/autoFloorService';
 
 const DEFAULT_METADATA: LevelMetadata = {
   name: 'new_level',
@@ -283,6 +284,45 @@ function App() {
     setLevelData(prev => ({ ...prev, walls: [...prev.walls, ...newWalls] }));
   };
 
+  const handleAutoFloor = useCallback(() => {
+    const result = autoGenerateFloorsFromPlayer(levelData);
+    if ('error' in result) {
+      setSaveStatus(result.error);
+      return;
+    }
+
+    setLevelData(result.level);
+    setSaveStatus(`Generated ${result.filledCount} floor cells from player reachability.`);
+  }, [levelData]);
+
+  const handleAutoFloorAll = useCallback(async () => {
+    if (!window.confirm('Auto-generate floors for all level .kdl files in levels/? This will overwrite their Floor sections.')) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveStatus('');
+    try {
+      const res = await fetch('/__level/auto-floor-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok) {
+        setSaveStatus(data?.error || `Batch auto-floor failed (${res.status})`);
+        return;
+      }
+
+      const updated = typeof data?.updated === 'number' ? data.updated : 0;
+      const skipped = typeof data?.skipped === 'number' ? data.skipped : 0;
+      setSaveStatus(`Auto-floored ${updated} level files${skipped > 0 ? `, skipped ${skipped}` : ''}.`);
+    } catch (err: any) {
+      setSaveStatus(err?.message || 'Batch auto-floor failed');
+    } finally {
+      setIsSaving(false);
+    }
+  }, []);
+
   const handleClearAll = useCallback(() => {
     if (window.confirm("确定要清空画布上的所有物品吗？网格尺寸将保留。")) {
       setLevelData(prev => ({
@@ -385,7 +425,7 @@ function App() {
         metadata={levelData.metadata} setMetadata={handleMetadataChange}
         selectedEntity={selectedEntity} updateEntity={handleUpdateEntity} deleteEntity={handleDeleteEntityById}
         onSaveLocal={handleSaveLocal} isSaving={isSaving} saveStatus={saveStatus}
-        onExport={handleExport} onImport={handleImport} onGenerateBorder={handleGenerateBorder} onReset={handleReset} onClearAll={handleClearAll}
+        onExport={handleExport} onImport={handleImport} onGenerateBorder={handleGenerateBorder} onAutoFloor={handleAutoFloor} onAutoFloorAll={handleAutoFloorAll} onReset={handleReset} onClearAll={handleClearAll}
         layers={layers} setLayers={setLayers}
         onOpenNarrativePanel={handleOpenNarrativePanel}
       />

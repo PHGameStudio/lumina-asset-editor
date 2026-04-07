@@ -10,14 +10,14 @@ interface SidebarProps {
   selectedEntity: Entity | null; updateEntity: (e: Entity) => void; deleteEntity: (id: string) => void;
   onSaveLocal: () => void; isSaving: boolean; saveStatus: string;
   onExport: () => void; onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onGenerateBorder: () => void; onReset: () => void; onClearAll: () => void; layers: LayerVisibility; setLayers: (l: LayerVisibility) => void;
+  onGenerateBorder: () => void; onAutoFloor: () => void; onAutoFloorAll: () => void; onReset: () => void; onClearAll: () => void; layers: LayerVisibility; setLayers: (l: LayerVisibility) => void;
   onOpenNarrativePanel: (packageId?: string) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
   tool, setTool, metadata, setMetadata, selectedEntity, updateEntity, deleteEntity,
   onSaveLocal, isSaving, saveStatus,
-  onExport, onImport, onGenerateBorder, onReset, onClearAll, layers, setLayers, onOpenNarrativePanel
+  onExport, onImport, onGenerateBorder, onAutoFloor, onAutoFloorAll, onReset, onClearAll, layers, setLayers, onOpenNarrativePanel
 }) => {
   const categories = [
     {
@@ -76,6 +76,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <button onClick={() => onOpenNarrativePanel()} title="Open Narrative Packages" className="text-gray-400 hover:text-lumina-accent transition-colors"><BookOpenText size={16}/></button>
           <button onClick={onReset} title="Full Factory Reset (Metadata + Content)" className="text-gray-400 hover:text-red-400 transition-colors"><RotateCcw size={16}/></button>
           <button onClick={onGenerateBorder} title="Generate Border Walls" className="text-gray-400 hover:text-lumina-accent transition-colors"><Frame size={16}/></button>
+          <button onClick={onAutoFloor} title="Auto fill floors from player reachable area" className="text-gray-400 hover:text-lumina-accent transition-colors"><Layout size={16}/></button>
         </div>
       </div>
       
@@ -368,6 +369,9 @@ const Sidebar: React.FC<SidebarProps> = ({
           <button onClick={onExport} className="p-2.5 bg-lumina-accent text-lumina-bg rounded-lg font-bold text-xs flex items-center justify-center gap-2 hover:bg-sky-400 transition-all shadow-lg shadow-sky-900/20 active:scale-95"><Download size={16}/> Export</button>
           <label className="p-2.5 bg-lumina-panel border border-lumina-border rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer hover:bg-gray-700 transition-all text-white font-bold active:scale-95"><Upload size={16}/> Import<input type="file" className="hidden" accept=".kdl" onChange={onImport}/></label>
         </div>
+        <button onClick={onAutoFloorAll} className="w-full p-2.5 bg-lumina-panel border border-lumina-border rounded-lg text-xs flex items-center justify-center gap-2 hover:bg-gray-700 transition-all text-white font-bold active:scale-95">
+          <Layout size={16}/> Auto Floor All Levels
+        </button>
         {saveStatus ? <p className="text-[10px] text-gray-400">{saveStatus}</p> : null}
       </div>
     </div>

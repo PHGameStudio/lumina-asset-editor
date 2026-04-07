@@ -24,6 +24,7 @@ const VERTEX_TOLERANCE = 15;
 const EDGE_TOLERANCE = 12;
 const MIN_ZOOM = 0.08;
 const MAX_ZOOM = 4.5;
+const VOID_OVERLAY_FILL = 'rgba(0, 0, 0, 0.55)';
 
 const GridCanvas: React.FC<GridCanvasProps> = ({ 
   level, tool, onWallChange, onWireChange, onEntityAdd, onEntityRemove, onSelectEntity, selectedEntityId, layers, onEntityUpdate
@@ -439,6 +440,48 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     });
   };
 
+  const renderVoidOverlay = () => {
+    if (!containerRef.current) return null;
+
+    const floorKeys = new Set(
+      level.entities
+        .filter((entity) => entity.type === 'floor')
+        .map((entity) => `${entity.x},${entity.y}`)
+    );
+
+    const viewportWidth = containerRef.current.clientWidth;
+    const viewportHeight = containerRef.current.clientHeight;
+    const worldLeft = (-view.x) / view.zoom - PADDING;
+    const worldTop = (-view.y) / view.zoom - PADDING;
+    const worldRight = (viewportWidth - view.x) / view.zoom - PADDING;
+    const worldBottom = (viewportHeight - view.y) / view.zoom - PADDING;
+
+    const minCellX = Math.floor(worldLeft / CELL_SIZE) - 1;
+    const maxCellX = Math.ceil(worldRight / CELL_SIZE) + 1;
+    const minCellY = Math.floor(worldTop / CELL_SIZE) - 1;
+    const maxCellY = Math.ceil(worldBottom / CELL_SIZE) + 1;
+
+    const overlays = [];
+    for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
+      for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
+        if (floorKeys.has(`${cellX},${cellY}`)) continue;
+        overlays.push(
+          <rect
+            key={`void-${cellX}-${cellY}`}
+            x={cellX * CELL_SIZE}
+            y={cellY * CELL_SIZE}
+            width={CELL_SIZE}
+            height={CELL_SIZE}
+            fill={VOID_OVERLAY_FILL}
+            pointerEvents="none"
+          />
+        );
+      }
+    }
+
+    return overlays;
+  };
+
   return (
     <div
       ref={containerRef}
@@ -453,6 +496,7 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
       <svg width="100%" height="100%">
         <g transform={`translate(${view.x}, ${view.y}) scale(${view.zoom})`}>
           <g transform={`translate(${PADDING}, ${PADDING})`}>
+            {renderVoidOverlay()}
             {layers.grid && [...Array(width + 1)].map((_, i) => <line key={`v${i}`} x1={i*60} y1={0} x2={i*60} y2={height*60} stroke="#334155" strokeWidth="1" strokeOpacity="0.8" />)}
             {layers.grid && [...Array(height + 1)].map((_, i) => <line key={`h${i}`} x1={0} y1={i*60} x2={width*60} y2={i*60} stroke="#334155" strokeWidth="1" strokeOpacity="0.8" />)}
             

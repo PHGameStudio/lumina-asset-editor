@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { parseKDL, generateKDL } from './services/kdlService';
+import { autoGenerateFloorsFromPlayer } from './services/autoFloorService';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -67,6 +69,22 @@ export default defineConfig(({ mode }) => {
         .replace(/\s+/g, ' ')
         .replace(/^ +| +$/g, '');
       return base || 'new_package';
+    };
+
+    const walkLevelFiles = (dirPath: string): string[] => {
+      if (!fs.existsSync(dirPath)) return [];
+      const results: string[] = [];
+      for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+        const resolved = path.join(dirPath, entry.name);
+        if (entry.isDirectory()) {
+          results.push(...walkLevelFiles(resolved));
+          continue;
+        }
+        if (entry.isFile() && resolved.toLowerCase().endsWith('.kdl')) {
+          results.push(resolved);
+        }
+      }
+      return results;
     };
 
     const resolveNarrativePackageDir = (input: string): string | null => {
@@ -304,6 +322,53 @@ export default defineConfig(({ mode }) => {
 
           fs.writeFileSync(resolved, content, 'utf8');
           sendJson(res, 200, { ok: true, mode, path: resolved });
+        })().catch((e: any) => {
+          sendJson(res, 500, { ok: false, error: e?.message || 'Error' });
+        });
+      });
+
+      middlewares.use('/__level/auto-floor-all', (req, res) => {
+        (async () => {
+          if (req.method !== 'POST') {
+            sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+            return;
+          }
+
+          const files = walkLevelFiles(levelsDir)
+            .filter((filePath) => path.basename(filePath).toLowerCase() !== 'hub_snapshot.kdl')
+            .sort((a, b) => a.localeCompare(b));
+
+          let updated = 0;
+          let skipped = 0;
+          const errors: Array<{ path: string; error: string }> = [];
+
+          for (const filePath of files) {
+            try {
+              const content = fs.readFileSync(filePath, 'utf8');
+              const level = parseKDL(content);
+              const result = autoGenerateFloorsFromPlayer(level);
+
+              if ('error' in result) {
+                skipped += 1;
+                continue;
+              }
+
+              fs.writeFileSync(filePath, generateKDL(result.level), 'utf8');
+              updated += 1;
+            } catch (e: any) {
+              errors.push({
+                path: filePath,
+                error: e?.message || 'Unknown error',
+              });
+            }
+          }
+
+          sendJson(res, 200, {
+            ok: true,
+            updated,
+            skipped,
+            errors,
+          });
         })().catch((e: any) => {
           sendJson(res, 500, { ok: false, error: e?.message || 'Error' });
         });
