@@ -1,5 +1,5 @@
 
-import { LevelData, WallSegment, Entity, Point, LightEntity, SwitchEntity, MirrorEntity, WireEntity, BoxEntity, PowerSourceEntity, PlayerEntity, GoalEntity, CreatureEntity, BaitEntity, LevelDoorEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
+import { LevelData, WallSegment, Entity, Point, LightEntity, SwitchEntity, MirrorEntity, WireEntity, BoxEntity, PowerSourceEntity, PlayerEntity, GoalEntity, CreatureEntity, BaitEntity, LevelDoorEntity, InteractableNoteEntity, InteractableTerminalEntity, BlockerEntity } from '../types';
 
 const uuid = () => Math.random().toString(36).substring(2, 9);
 
@@ -86,8 +86,15 @@ export const generateKDL = (level: LevelData): string => {
     }
   }
 
-  const goal = level.entities.find(e => e.type === 'goal') as GoalEntity;
-  if (goal) kdl += `        Goal (${goal.x}, ${goal.y})\n`;
+  const goals = level.entities.filter(e => e.type === 'goal') as GoalEntity[];
+  goals.forEach(goal => {
+    const hasSyncId = Boolean(goal.sync_id?.trim());
+    if (hasSyncId) {
+      kdl += `        Goal (${goal.x}, ${goal.y}, "${escapeKDLString(goal.sync_id!.trim())}")\n`;
+    } else {
+      kdl += `        Goal (${goal.x}, ${goal.y})\n`;
+    }
+  });
 
   const groupByType = (type: string) => level.entities.filter(e => e.type === type);
 
@@ -179,6 +186,13 @@ export const generateKDL = (level: LevelData): string => {
   if (doors.length > 0) {
     kdl += `        LevelDoor [ `;
     kdl += doors.map(d => `(${d.x}, ${d.y}, "${escapeKDLString(d.target_level)}", "${DOOR_STATE}")`).join(', ');
+    kdl += ` ]\n`;
+  }
+
+  const blockers = groupByType('blocker') as BlockerEntity[];
+  if (blockers.length > 0) {
+    kdl += `        Blocker [ `;
+    kdl += blockers.map(b => `(${b.x}, ${b.y}, "${escapeKDLString((b.sync_id || '').trim())}")`).join(', ');
     kdl += ` ]\n`;
   }
 
@@ -342,8 +356,20 @@ export const parseKDL = (content: string): LevelData => {
     data.entities.push(playerEntity);
   }
 
-  const goalMatch = content.match(/Goal\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/);
-  if (goalMatch) data.entities.push({ id: uuid(), type: 'goal', x: parseInt(goalMatch[1]), y: parseInt(goalMatch[2]) });
+  const goalMatches = Array.from(content.matchAll(/Goal\s*(\([^\n)]*\))/g));
+  goalMatches.forEach(match => {
+    const parts = parseTuple(match[1]);
+    const goalEntity: GoalEntity = {
+      id: uuid(),
+      type: 'goal',
+      x: parts[0],
+      y: parts[1],
+    };
+    if (typeof parts[2] === 'string') {
+      goalEntity.sync_id = parts[2];
+    }
+    data.entities.push(goalEntity);
+  });
 
   const interactionTypes = new Set(['touch', 'press', 'both']);
   const isInteractionType = (value: unknown): value is 'touch' | 'press' | 'both' =>
@@ -397,6 +423,7 @@ export const parseKDL = (content: string): LevelData => {
     { key: 'creature', type: 'creature', handler: (p: any) => ({ x: p[0], y: p[1] }) },
     { key: 'bait', type: 'bait', handler: (p: any) => ({ x: p[0], y: p[1], is_active: false }) },
     { key: 'LevelDoor', type: 'level_door', handler: (p: any) => ({ x: p[0], y: p[1], target_level: p[2], initial_state: DOOR_STATE }) },
+    { key: 'Blocker', type: 'blocker', handler: (p: any) => ({ x: p[0], y: p[1], sync_id: p[2] || '' }) },
     { key: 'InteractableNote', type: 'interactable_note', handler: parseInteractableNote },
     { key: 'InteractableTerminal', type: 'interactable_terminal', handler: parseInteractableTerminal },
   ];

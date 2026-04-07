@@ -1,9 +1,8 @@
-
 import React from 'react';
-import { ToolType, Entity, LevelMetadata, LightEntity, SwitchEntity, MirrorEntity, LayerVisibility, BoxEntity, PowerSourceEntity, LevelDoorEntity, PlayerEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
+import { ToolType, Entity, LevelMetadata, LightEntity, SwitchEntity, MirrorEntity, LayerVisibility, LevelDoorEntity, PlayerEntity, InteractableNoteEntity, InteractableTerminalEntity, GoalEntity, BlockerEntity } from '../types';
 import {
   MousePointer2, BrickWall, Lightbulb, ToggleRight, DoorOpen, Eraser, Download, Upload, Save,
-  Trash2, Cable, Cpu, Square, User, Frame, RotateCcw, Box, Zap, Battery, Eye, ShieldAlert, Layout, Grid3X3, Skull, Target, LogIn, FileText, Monitor
+  Trash2, Cable, Cpu, Square, User, Frame, RotateCcw, Box, Zap, Battery, Eye, ShieldAlert, Layout, Grid3X3, Skull, Target, LogIn, FileText, Monitor, BookOpenText
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -12,12 +11,13 @@ interface SidebarProps {
   onSaveLocal: () => void; isSaving: boolean; saveStatus: string;
   onExport: () => void; onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onGenerateBorder: () => void; onReset: () => void; onClearAll: () => void; layers: LayerVisibility; setLayers: (l: LayerVisibility) => void;
+  onOpenNarrativePanel: (packageId?: string) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
   tool, setTool, metadata, setMetadata, selectedEntity, updateEntity, deleteEntity,
   onSaveLocal, isSaving, saveStatus,
-  onExport, onImport, onGenerateBorder, onReset, onClearAll, layers, setLayers
+  onExport, onImport, onGenerateBorder, onReset, onClearAll, layers, setLayers, onOpenNarrativePanel
 }) => {
   const categories = [
     {
@@ -40,6 +40,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       tools: [
         { id: 'player', label: 'Player', icon: <User size={18} /> },
         { id: 'goal', label: 'Goal', icon: <DoorOpen size={18} /> },
+        { id: 'blocker', label: 'Blocker', icon: <ShieldAlert size={18} /> },
         { id: 'light', label: 'Light', icon: <Lightbulb size={18} /> },
         { id: 'mirror', label: 'Mirror', icon: <span className="font-bold">/</span> },
         { id: 'box', label: 'Box', icon: <Box size={18} /> },
@@ -72,6 +73,7 @@ const Sidebar: React.FC<SidebarProps> = ({
            <h1 className="text-xl font-bold text-lumina-accent">Lumina Editor</h1>
         </div>
         <div className="flex gap-2">
+          <button onClick={() => onOpenNarrativePanel()} title="Open Narrative Packages" className="text-gray-400 hover:text-lumina-accent transition-colors"><BookOpenText size={16}/></button>
           <button onClick={onReset} title="Full Factory Reset (Metadata + Content)" className="text-gray-400 hover:text-red-400 transition-colors"><RotateCcw size={16}/></button>
           <button onClick={onGenerateBorder} title="Generate Border Walls" className="text-gray-400 hover:text-lumina-accent transition-colors"><Frame size={16}/></button>
         </div>
@@ -198,6 +200,38 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
 
+            {selectedEntity.type === 'goal' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-gray-400 block mb-1">Sync ID (Optional)</label>
+                  <input
+                    type="text"
+                    value={(selectedEntity as GoalEntity).sync_id || ''}
+                    onChange={e => updateEntity({...selectedEntity, sync_id: e.target.value})}
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="hub_1_2"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Triggered Goal will unlock matching Blocker</p>
+                </div>
+              </div>
+            )}
+
+            {selectedEntity.type === 'blocker' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-gray-400 block mb-1">Sync ID</label>
+                  <input
+                    type="text"
+                    value={(selectedEntity as BlockerEntity).sync_id || ''}
+                    onChange={e => updateEntity({...selectedEntity, sync_id: e.target.value})}
+                    className="w-full bg-lumina-bg border border-lumina-border rounded p-2 text-white text-xs outline-none focus:border-lumina-accent"
+                    placeholder="hub_1_2"
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Hidden when matching Goal has been triggered</p>
+                </div>
+              </div>
+            )}
+
             {selectedEntity.type === 'level_door' && (
               <div className="space-y-3">
                 <div>
@@ -262,6 +296,12 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <option value="both">Both</option>
                   </select>
                 </div>
+                <button
+                  onClick={() => onOpenNarrativePanel((selectedEntity as InteractableNoteEntity).note_id)}
+                  className="w-full p-2 rounded bg-lumina-bg border border-lumina-border text-xs text-gray-200 hover:border-lumina-accent hover:text-white transition-all"
+                >
+                  Analyze Package Links
+                </button>
               </div>
             )}
 
@@ -299,6 +339,12 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <option value="both">Both</option>
                   </select>
                 </div>
+                <button
+                  onClick={() => onOpenNarrativePanel((selectedEntity as InteractableTerminalEntity).terminal_id)}
+                  className="w-full p-2 rounded bg-lumina-bg border border-lumina-border text-xs text-gray-200 hover:border-lumina-accent hover:text-white transition-all"
+                >
+                  Analyze Package Links
+                </button>
               </div>
             )}
           </div>

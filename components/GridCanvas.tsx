@@ -1,6 +1,6 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { LevelData, ToolType, Point, WallSegment, Entity, SwitchEntity, MirrorEntity, LightEntity, WireEntity, BoxEntity, PowerSourceEntity, LayerVisibility, PlayerEntity, CreatureEntity, BaitEntity, LevelDoorEntity, InteractableNoteEntity, InteractableTerminalEntity } from '../types';
+import { LevelData, ToolType, Point, WallSegment, Entity, SwitchEntity, MirrorEntity, LightEntity, WireEntity, BoxEntity, PowerSourceEntity, LayerVisibility, PlayerEntity, CreatureEntity, BaitEntity, LevelDoorEntity, InteractableNoteEntity, InteractableTerminalEntity, GoalEntity, BlockerEntity } from '../types';
 import { ZoomIn, ZoomOut, Maximize, Zap, Battery, Eye, Skull, LogIn, FileText, Monitor } from 'lucide-react';
 
 const uuid = () => Math.random().toString(36).substring(2, 9);
@@ -22,6 +22,8 @@ const CELL_SIZE = 60;
 const PADDING = 60;
 const VERTEX_TOLERANCE = 15;
 const EDGE_TOLERANCE = 12;
+const MIN_ZOOM = 0.08;
+const MAX_ZOOM = 4.5;
 
 const GridCanvas: React.FC<GridCanvasProps> = ({ 
   level, tool, onWallChange, onWireChange, onEntityAdd, onEntityRemove, onSelectEntity, selectedEntityId, layers, onEntityUpdate
@@ -38,12 +40,13 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
 
   const hasMoved = useRef(false);
   const { width, height } = level.metadata;
+  const clampZoom = (zoom: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
 
   const fitToScreen = useCallback(() => {
     if (!containerRef.current) return;
     const { clientWidth, clientHeight } = containerRef.current;
     const cw = width * CELL_SIZE + PADDING * 2, ch = height * CELL_SIZE + PADDING * 2;
-    const zoom = Math.min((clientWidth - 40) / cw, (clientHeight - 40) / ch, 1.2);
+    const zoom = clampZoom(Math.min((clientWidth - 40) / cw, (clientHeight - 40) / ch, 1.2));
     setView({ x: (clientWidth - cw * zoom) / 2, y: (clientHeight - ch * zoom) / 2, zoom });
   }, [width, height]);
 
@@ -54,6 +57,42 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }, []);
+
+  useEffect(() => {
+    const endInteractions = () => {
+      setIsPanning(false);
+      setIsDraggingOutput(false);
+    };
+    window.addEventListener('mouseup', endInteractions);
+    window.addEventListener('blur', endInteractions);
+    return () => {
+      window.removeEventListener('mouseup', endInteractions);
+      window.removeEventListener('blur', endInteractions);
+    };
+  }, []);
+
+  const zoomAtPoint = useCallback((nextZoom: number, clientX: number, clientY: number) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const clampedZoom = clampZoom(nextZoom);
+    setView(prev => {
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      const worldX = (localX - prev.x) / prev.zoom;
+      const worldY = (localY - prev.y) / prev.zoom;
+      return {
+        x: localX - worldX * clampedZoom,
+        y: localY - worldY * clampedZoom,
+        zoom: clampedZoom,
+      };
+    });
+  }, []);
+
+  const zoomFromCenter = useCallback((factor: number) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    zoomAtPoint(view.zoom * factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }, [view.zoom, zoomAtPoint]);
 
   const getMousePos = (clientX: number, clientY: number) => {
     const rect = containerRef.current!.getBoundingClientRect();
@@ -114,6 +153,7 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    hasMoved.current = false;
     const { x, y } = getMousePos(e.clientX, e.clientY);
     
     const selected = level.entities.find(e => e.id === selectedEntityId);
@@ -124,12 +164,26 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
       }
     }
 
-    if (e.button === 1 || spacePressed) { 
+    if (e.button === 1 || e.button === 2 || (spacePressed && e.button === 0)) {
       setIsPanning(true); 
       setLastMousePos({ x: e.clientX, y: e.clientY }); 
       hasMoved.current = false; 
       e.preventDefault(); 
     }
+  };
+
+  const endPointerInteraction = () => {
+    setIsPanning(false);
+    setIsDraggingOutput(false);
+    hasMoved.current = false;
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const intensity = e.deltaMode === 1 ? 24 : 1;
+    const delta = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * intensity;
+    const zoomFactor = Math.exp(-delta * 0.0015);
+    zoomAtPoint(view.zoom * zoomFactor, e.clientX, e.clientY);
   };
 
   const handleClick = (e: React.MouseEvent) => {
@@ -139,7 +193,13 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     const edge = getNearestEdge(x, y);
 
     if (tool === 'select') {
-      const found = level.entities.find(e => e.x === c?.x && e.y === c?.y);
+      const stacked = level.entities.filter(e => e.x === c?.x && e.y === c?.y);
+      if (stacked.length === 0) {
+        onSelectEntity(null);
+        return;
+      }
+      const currentIndex = stacked.findIndex(entity => entity.id === selectedEntityId);
+      const found = currentIndex >= 0 ? stacked[(currentIndex + 1) % stacked.length] : stacked[stacked.length - 1];
       onSelectEntity(found || null);
     } else if (tool === 'eraser') {
       if (edge) {
@@ -199,7 +259,8 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         }
         case 'mirror': onEntityAdd({ id, type: 'mirror', x: c.x, y: c.y, angle: '/' } as MirrorEntity); break;
         case 'player': onEntityAdd({ id, type: 'player', x: c.x, y: c.y } as PlayerEntity); break;
-        case 'goal': onEntityAdd({ id, type: 'goal', x: c.x, y: c.y } as any); break;
+        case 'goal': onEntityAdd({ id, type: 'goal', x: c.x, y: c.y, sync_id: '' } as GoalEntity); break;
+        case 'blocker': onEntityAdd({ id, type: 'blocker', x: c.x, y: c.y, sync_id: '' } as BlockerEntity); break;
         case 'box': onEntityAdd({ id, type: 'box', x: c.x, y: c.y, is_glass: false } as BoxEntity); break;
         case 'glass_box': onEntityAdd({ id, type: 'box', x: c.x, y: c.y, is_glass: true } as BoxEntity); break;
         case 'white_wall': onEntityAdd({ id, type: 'white_wall', x: c.x, y: c.y } as any); break;
@@ -324,6 +385,18 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         );
       }
 
+      if (ent.type === 'blocker') {
+        const blocker = ent as BlockerEntity;
+        const hasSync = Boolean(blocker.sync_id?.trim());
+        return (
+          <g key={ent.id} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }}>
+            <rect x={midX - 12} y={midY - 12} width={24} height={24} fill="#ef4444" stroke={sel ? "white" : "#7f1d1d"} strokeWidth="2" rx="4" />
+            <rect x={midX - 6} y={midY - 12} width={12} height={24} fill="#7f1d1d" rx="2" />
+            {hasSync && <circle cx={midX + 12} cy={midY - 12} r={5} fill="#f59e0b" stroke="#111827" strokeWidth="1" />}
+          </g>
+        );
+      }
+
       if (ent.type === 'interactable_note') {
         const note = ent as InteractableNoteEntity;
         return (
@@ -350,7 +423,16 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
       if (ent.type === 'floor') return <rect key={ent.id} x={x} y={y} width={60} height={60} fill="#1e293b" opacity="0.3" pointerEvents="none" />;
       if (ent.type === 'white_wall') return <rect key={ent.id} x={x+2} y={y+2} width={56} height={56} fill="#f8fafc" rx="2" stroke={sel ? "#38bdf8" : "none"} strokeWidth="2" onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }} />;
       if (ent.type === 'player') return <circle key={ent.id} cx={midX} cy={midY} r={14} fill="#3b82f6" stroke={sel ? "white" : "none"} strokeWidth="3" onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }} />;
-      if (ent.type === 'goal') return <rect key={ent.id} x={x + 12} y={y + 12} width={36} height={36} fill="#10b981" rx="6" stroke={sel ? "white" : "none"} strokeWidth="2" onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }} />;
+      if (ent.type === 'goal') {
+        const goal = ent as GoalEntity;
+        const marker = Boolean(goal.sync_id?.trim());
+        return (
+          <g key={ent.id} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }}>
+            <rect x={x + 12} y={y + 12} width={36} height={36} fill="#34d399" rx="6" stroke={sel ? "white" : "none"} strokeWidth="2" />
+            {marker && <circle cx={midX + 14} cy={midY - 14} r={5} fill="#f59e0b" stroke="#064e3b" strokeWidth="1" />}
+          </g>
+        );
+      }
       if (ent.type === 'mobile_conductive_plate') return <rect key={ent.id} x={x+15} y={y+15} width={30} height={30} fill="#ef4444" rx="4" stroke={sel ? "white" : "none"} onClick={(e) => { e.stopPropagation(); onSelectEntity(ent); }} />;
 
       return null;
@@ -358,7 +440,16 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="flex-1 overflow-hidden relative bg-lumina-bg" onMouseMove={handleMouseMove} onMouseDown={handleMouseDown} onMouseUp={() => { setIsPanning(false); setIsDraggingOutput(false); }} onClick={handleClick}>
+    <div
+      ref={containerRef}
+      className={`flex-1 h-full overflow-hidden relative bg-lumina-bg ${isPanning ? 'cursor-grabbing' : (spacePressed ? 'cursor-grab' : 'cursor-crosshair')}`}
+      onMouseMove={handleMouseMove}
+      onMouseDown={handleMouseDown}
+      onMouseUp={endPointerInteraction}
+      onClick={handleClick}
+      onWheel={handleWheel}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <svg width="100%" height="100%">
         <g transform={`translate(${view.x}, ${view.y}) scale(${view.zoom})`}>
           <g transform={`translate(${PADDING}, ${PADDING})`}>
@@ -376,9 +467,20 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         </g>
       </svg>
       
+      <div className="absolute top-4 left-4 rounded-lg bg-slate-900/85 px-3 py-2 text-xs text-slate-200 shadow-lg backdrop-blur">
+        <div className="font-semibold text-slate-50">Canvas</div>
+        <div>Wheel: Zoom at cursor</div>
+        <div>Right/Middle Drag: Pan</div>
+        <div>Space + Drag: Pan</div>
+      </div>
+
+      <div className="absolute top-4 right-4 rounded-lg bg-slate-900/85 px-3 py-2 text-sm text-slate-100 shadow-lg backdrop-blur">
+        {Math.round(view.zoom * 100)}%
+      </div>
+
       <div className="absolute bottom-4 left-4 flex gap-2">
-        <button onClick={() => setView(v => ({...v, zoom: v.zoom*1.2}))} className="p-2 bg-lumina-panel rounded text-white shadow-lg hover:bg-gray-700 transition-colors"><ZoomIn size={16} /></button>
-        <button onClick={() => setView(v => ({...v, zoom: v.zoom/1.2}))} className="p-2 bg-lumina-panel rounded text-white shadow-lg hover:bg-gray-700 transition-colors"><ZoomOut size={16} /></button>
+        <button onClick={() => zoomFromCenter(1.2)} className="p-2 bg-lumina-panel rounded text-white shadow-lg hover:bg-gray-700 transition-colors"><ZoomIn size={16} /></button>
+        <button onClick={() => zoomFromCenter(1 / 1.2)} className="p-2 bg-lumina-panel rounded text-white shadow-lg hover:bg-gray-700 transition-colors"><ZoomOut size={16} /></button>
         <button onClick={fitToScreen} className="p-2 bg-lumina-panel rounded text-white shadow-lg hover:bg-gray-700 transition-colors"><Maximize size={16} /></button>
       </div>
     </div>

@@ -33,7 +33,7 @@ if (levelArg) {
   openUrl = `http://localhost:${port}/?level=${encodeURIComponent(normalized)}`;
 }
 
-const viteArgs = ['vite', '--port', port, '--host', '0.0.0.0'];
+const viteArgs = ['vite', '--configLoader', 'runner', '--port', port, '--host', '0.0.0.0'];
 
 if (openUrl) {
   viteArgs.push('--open', openUrl);

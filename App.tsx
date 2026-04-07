@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Entity, LevelData, LevelMetadata, ToolType, WallSegment, WireEntity, LayerVisibility } from './types';
 import GridCanvas from './components/GridCanvas';
 import Sidebar from './components/Sidebar';
+import NarrativePanel from './components/NarrativePanel';
 import { generateKDL, parseKDL } from './services/kdlService';
 
 const DEFAULT_METADATA: LevelMetadata = {
@@ -63,6 +64,163 @@ function App() {
     entities: true,
     grid: true,
   });
+  const [narrativePackages, setNarrativePackages] = useState<string[]>([]);
+  const [selectedNarrativePackageId, setSelectedNarrativePackageId] = useState('');
+  const [narrativeContent, setNarrativeContent] = useState('');
+  const [narrativeAffect, setNarrativeAffect] = useState('');
+  const [narrativeStatus, setNarrativeStatus] = useState('');
+  const [isNarrativeLoading, setIsNarrativeLoading] = useState(false);
+  const [isNarrativeCreating, setIsNarrativeCreating] = useState(false);
+  const [deletingNarrativePackageId, setDeletingNarrativePackageId] = useState('');
+  const [isNarrativePanelOpen, setIsNarrativePanelOpen] = useState(false);
+
+  const formatNarrativeError = useCallback((err: any, fallback: string) => {
+    const message = err?.message || fallback;
+    return message === 'Failed to fetch'
+      ? 'Failed to fetch local Narrative API. Restart `npm run dev` or `npm run preview`.'
+      : message;
+  }, []);
+
+  const refreshNarrativePackages = useCallback(async () => {
+    try {
+      const res = await fetch('/__narrative/list');
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok) {
+        throw new Error(data?.error || `Failed to load packages (${res.status})`);
+      }
+      setNarrativePackages(Array.isArray(data?.packageIds) ? data.packageIds : []);
+    } catch (err: any) {
+      setNarrativeStatus(formatNarrativeError(err, 'Failed to load narrative packages'));
+    }
+  }, [formatNarrativeError]);
+
+  const handleSelectNarrativePackage = useCallback(async (packageId: string) => {
+    if (!packageId.trim()) {
+      setSelectedNarrativePackageId('');
+      setNarrativeContent('');
+      setNarrativeAffect('');
+      setNarrativeStatus('');
+      return;
+    }
+
+    setIsNarrativeLoading(true);
+    setNarrativeStatus('');
+    try {
+      const res = await fetch(`/__narrative?package=${encodeURIComponent(packageId)}`);
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok) {
+        throw new Error(data?.error || `Failed to load package (${res.status})`);
+      }
+
+      setSelectedNarrativePackageId(data?.packageId || packageId);
+      setNarrativeContent(typeof data?.content === 'string' ? data.content : '');
+      setNarrativeAffect(typeof data?.affect === 'string' ? data.affect : '');
+      setNarrativeStatus(`Loaded package: ${data?.packageId || packageId}`);
+    } catch (err: any) {
+      setNarrativeStatus(formatNarrativeError(err, 'Failed to load package'));
+    } finally {
+      setIsNarrativeLoading(false);
+    }
+  }, [formatNarrativeError]);
+
+  const handleCreateNarrativePackage = useCallback(async (requestedPackageId: string) => {
+    const packageId = requestedPackageId.trim();
+    if (!packageId) {
+      setNarrativeStatus('Package name is required');
+      return false;
+    }
+
+    if (narrativePackages.includes(packageId)) {
+      setNarrativeStatus(`Package already exists: ${packageId}`);
+      return false;
+    }
+
+    setIsNarrativeCreating(true);
+    setNarrativeStatus('');
+    try {
+      const res = await fetch('/__narrative/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          packageId,
+          content: '',
+          affect: '',
+        }),
+      });
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok) {
+        throw new Error(data?.error || `Failed to create package (${res.status})`);
+      }
+
+      const createdPackageId = data?.packageId || packageId;
+      setSelectedNarrativePackageId(createdPackageId);
+      setNarrativeContent('');
+      setNarrativeAffect('');
+      await refreshNarrativePackages();
+      setNarrativeStatus(`Created package: ${createdPackageId}`);
+      return true;
+    } catch (err: any) {
+      setNarrativeStatus(formatNarrativeError(err, 'Failed to create package'));
+      return false;
+    } finally {
+      setIsNarrativeCreating(false);
+    }
+  }, [formatNarrativeError, narrativePackages, refreshNarrativePackages]);
+
+  const handleDeleteNarrativePackage = useCallback(async (packageId: string) => {
+    const trimmedPackageId = packageId.trim();
+    if (!trimmedPackageId) {
+      return false;
+    }
+
+    if (!window.confirm(`Delete narrative package "${trimmedPackageId}"?`)) {
+      return false;
+    }
+
+    setDeletingNarrativePackageId(trimmedPackageId);
+    setNarrativeStatus('');
+    try {
+      const res = await fetch('/__narrative/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packageId: trimmedPackageId }),
+      });
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok) {
+        throw new Error(data?.error || `Failed to delete package (${res.status})`);
+      }
+
+      if (selectedNarrativePackageId === trimmedPackageId) {
+        setSelectedNarrativePackageId('');
+        setNarrativeContent('');
+        setNarrativeAffect('');
+      }
+      await refreshNarrativePackages();
+      setNarrativeStatus(`Deleted package: ${data?.packageId || trimmedPackageId}`);
+      return true;
+    } catch (err: any) {
+      setNarrativeStatus(formatNarrativeError(err, 'Failed to delete package'));
+      return false;
+    } finally {
+      setDeletingNarrativePackageId('');
+    }
+  }, [formatNarrativeError, refreshNarrativePackages, selectedNarrativePackageId]);
+
+  useEffect(() => {
+    refreshNarrativePackages();
+  }, [refreshNarrativePackages]);
+
+  const handleOpenNarrativePanel = useCallback((packageId?: string) => {
+    setIsNarrativePanelOpen(true);
+    void refreshNarrativePackages();
+    if (packageId?.trim()) {
+      void handleSelectNarrativePackage(packageId);
+    }
+  }, [handleSelectNarrativePackage, refreshNarrativePackages]);
+
+  const handleCloseNarrativePanel = useCallback(() => {
+    setIsNarrativePanelOpen(false);
+  }, []);
 
   const handleMetadataChange = (meta: LevelMetadata) => {
     setLevelData(prev => ({ ...prev, metadata: meta }));
@@ -80,7 +238,6 @@ function App() {
     setLevelData(prev => {
         let newEntities = [...prev.entities];
         if (entity.type === 'player') newEntities = newEntities.filter(e => e.type !== 'player');
-        if (entity.type === 'goal') newEntities = newEntities.filter(e => e.type !== 'goal');
         newEntities.push(entity);
         return { ...prev, entities: newEntities };
     });
@@ -230,15 +387,37 @@ function App() {
         onSaveLocal={handleSaveLocal} isSaving={isSaving} saveStatus={saveStatus}
         onExport={handleExport} onImport={handleImport} onGenerateBorder={handleGenerateBorder} onReset={handleReset} onClearAll={handleClearAll}
         layers={layers} setLayers={setLayers}
+        onOpenNarrativePanel={handleOpenNarrativePanel}
       />
-      <GridCanvas 
-        key={resetKey}
-        level={levelData} tool={tool}
-        onWallChange={handleWallChange} onWireChange={handleWireChange}
-        onEntityAdd={handleEntityAdd} onEntityRemove={handleEntityRemove}
-        onSelectEntity={(e) => setSelectedEntityId(e?.id || null)}
-        selectedEntityId={selectedEntityId} layers={layers} onEntityUpdate={handleUpdateEntity}
-      />
+      <div className="flex-1 min-w-0 relative flex h-full">
+        <GridCanvas 
+          key={resetKey}
+          level={levelData} tool={tool}
+          onWallChange={handleWallChange} onWireChange={handleWireChange}
+          onEntityAdd={handleEntityAdd} onEntityRemove={handleEntityRemove}
+          onSelectEntity={(e) => setSelectedEntityId(e?.id || null)}
+          selectedEntityId={selectedEntityId} layers={layers} onEntityUpdate={handleUpdateEntity}
+        />
+        {isNarrativePanelOpen ? (
+          <NarrativePanel
+            onClose={handleCloseNarrativePanel}
+            selectedEntity={selectedEntity}
+            entities={levelData.entities}
+            narrativePackages={narrativePackages}
+            selectedNarrativePackageId={selectedNarrativePackageId}
+            narrativeContent={narrativeContent}
+            narrativeAffect={narrativeAffect}
+            narrativeStatus={narrativeStatus}
+            isNarrativeLoading={isNarrativeLoading}
+            isNarrativeCreating={isNarrativeCreating}
+            deletingNarrativePackageId={deletingNarrativePackageId}
+            onSelectNarrativePackage={handleSelectNarrativePackage}
+            onCreateNarrativePackage={handleCreateNarrativePackage}
+            onDeleteNarrativePackage={handleDeleteNarrativePackage}
+            onFocusEntity={(entityId) => setSelectedEntityId(entityId)}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

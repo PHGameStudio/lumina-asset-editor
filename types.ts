@@ -3,7 +3,7 @@ export type ToolType =
   | 'select' | 'wall' | 'light' | 'switch' | 'mirror' 
   | 'goal' | 'eraser' | 'wire' | 'white_wall' | 'player' 
   | 'box' | 'glass_box' | 'pressure_plate' | 'emergency_battery' | 'comparator' 
-  | 'mobile_conductive_plate' | 'floor' | 'creature' | 'bait' | 'level_door'
+  | 'mobile_conductive_plate' | 'floor' | 'creature' | 'bait' | 'level_door' | 'blocker'
   | 'interactable_note' | 'interactable_terminal';
 
 export interface Point {
@@ -36,6 +36,12 @@ export interface PlayerEntity extends BaseEntity {
 
 export interface GoalEntity extends BaseEntity {
   type: 'goal';
+  sync_id?: string;
+}
+
+export interface BlockerEntity extends BaseEntity {
+  type: 'blocker';
+  sync_id?: string;
 }
 
 export interface LightEntity extends BaseEntity {
@@ -118,7 +124,7 @@ export interface InteractableTerminalEntity extends BaseEntity {
 export type Entity = 
   | PlayerEntity | GoalEntity | LightEntity | SwitchEntity | MirrorEntity 
   | WhiteWallEntity | BoxEntity | PowerSourceEntity | ConductivePlateEntity | FloorEntity | CreatureEntity | BaitEntity | LevelDoorEntity
-  | InteractableNoteEntity | InteractableTerminalEntity;
+  | BlockerEntity | InteractableNoteEntity | InteractableTerminalEntity;
 
 export interface LayerVisibility {
   walls: boolean;
