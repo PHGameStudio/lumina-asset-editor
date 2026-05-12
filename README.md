@@ -1,20 +1,25 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Lumina Asset Editor
 
-# Run and deploy your AI Studio app
+Minimal standalone segment editor for Lumina assets.
 
-This contains everything you need to run your app locally.
+Current scope:
+- empty canvas
+- three unit segment layers: `vertical`, `diag_left`, `diag_right`
+- sidebar layer switching
+- canvas only shows and edits the currently selected segment direction
+- local `localStorage` draft persistence
 
-View your app in AI Studio: https://ai.studio/apps/drive/1CHkNbLNcDW0pvWRP_ZT7EWv84HWs1160
+## Run locally
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
+Prerequisite: Node.js
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. Start the editor:
    `npm run dev`
+3. Build for production:
+   `npm run build`
+
+From the Lightpath repo root, you can also launch it with:
+
+`./lumina-asset-editor`

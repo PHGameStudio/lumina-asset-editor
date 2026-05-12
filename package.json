@@ -1,7 +1,7 @@
 {
-  "name": "lumina-level-editor",
+  "name": "lumina-asset-editor",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",

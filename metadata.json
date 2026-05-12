@@ -1,5 +1,5 @@
 {
-  "name": "Lumina Level Editor",
-  "description": "A visual editor for Project Lumina KDL level files, supporting walls, lights, mirrors, switches, and exits.",
+  "name": "Lumina Asset Editor",
+  "description": "A minimal standalone editor for drawing three directional unit-length segments on separate canvas layers.",
   "requestFramePermissions": []
 }
